@@ -120,6 +120,16 @@ try {
         Write-Host "PalmRejection=$($palmRejection.PalmRejection) (kept)"
     }
 
+    $feedbackClick = Get-ItemProperty -Path $paramKey -Name FeedbackClick -ErrorAction SilentlyContinue
+    if ($null -eq $feedbackClick) {
+        New-ItemProperty -Path $paramKey -Name FeedbackClick -PropertyType DWord -Value 0x040415 -Force |
+            Out-Null
+        Write-Host "FeedbackClick=263189 (Light default)"
+    }
+    else {
+        Write-Host "FeedbackClick=$($feedbackClick.FeedbackClick) (kept)"
+    }
+
     Write-Step "Enable non-admin Bluetooth haptic access"
     $btParamKey = "HKLM:\SYSTEM\CurrentControlSet\Services\AmtPtpHidFilter\Parameters"
     New-Item -Path $btParamKey -Force | Out-Null

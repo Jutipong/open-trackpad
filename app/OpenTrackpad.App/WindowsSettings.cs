@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security;
 using Microsoft.Win32;
+using OpenTrackpad.Core.Haptics;
 using OpenTrackpad.Interop.Driver;
 using OpenTrackpad.Interop.RawInput;
 
@@ -17,7 +18,7 @@ public sealed record DriverSettings(
     bool InvertMovement,
     bool ButtonDisabled)
 {
-    public const uint DefaultFeedbackClick = 0x08081E;
+    public const uint DefaultFeedbackClick = HapticSettings.LightStrength;
     public const uint DefaultFeedbackRelease = 0x020218;
     public const uint DefaultStopPressure = 0;
     public const uint DefaultStopSize = 7;

@@ -78,6 +78,12 @@ Describe "Driver install safety" {
         ([regex]::Matches($text, "AllowNonAdminAccess")).Count | Should -BeGreaterThan 1
     }
 
+    It "seeds the Light click feedback default when unset" {
+        $text = $script:texts["Install-Driver.ps1"]
+
+        $text | Should -Match '-Name FeedbackClick -PropertyType DWord -Value 0x040415'
+    }
+
     It "supports skipping the device restart" {
         $text = $script:texts["Install-Driver.ps1"]
 
