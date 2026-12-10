@@ -103,6 +103,37 @@ public sealed class ThreeFingerDragFsmTests
     }
 
     [Fact]
+    public void BottomEdgePress_DoesNotCountAsFinger()
+    {
+        var fsm = Create();
+        var palm = Contact(9, 400, 5000, pressure: 20, fingerType: 3, state: 4);
+
+        Assert.Empty(fsm.Process(Frame(0, ThreeAt().Take(2).Append(palm).ToArray())));
+        var actions = fsm.Process(Frame(100,
+            ThreeAt(30).Take(2).Append(palm with { X = 430 }).ToArray()));
+
+        Assert.Empty(actions);
+        Assert.False(fsm.IsDragging);
+    }
+
+    [Fact]
+    public void BottomEdgePressWithCustomEdge_DoesNotCountAsFinger()
+    {
+        var fsm = Create();
+        var palm = Contact(9, 400, 4600, pressure: 20, fingerType: 3, state: 4);
+        TouchFrame FrameWithEdge(long timestamp, TouchContact[] contacts) =>
+            new(timestamp, contacts) { BottomPalmEdgeY = 4500 };
+
+        Assert.Empty(fsm.Process(FrameWithEdge(0,
+            ThreeAt().Take(2).Append(palm).ToArray())));
+        var actions = fsm.Process(FrameWithEdge(100,
+            ThreeAt(30).Take(2).Append(palm with { X = 430 }).ToArray()));
+
+        Assert.Empty(actions);
+        Assert.False(fsm.IsDragging);
+    }
+
+    [Fact]
     public void MovementBelowThreshold_DoesNotStart()
     {
         var fsm = Create();

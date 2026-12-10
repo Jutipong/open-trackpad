@@ -7,6 +7,7 @@ using OpenTrackpad.Core.Input;
 using OpenTrackpad.Interop.Drag;
 using OpenTrackpad.Interop.Driver;
 using OpenTrackpad.Interop.Input;
+using OpenTrackpad.Interop.Ptp;
 using OpenTrackpad.Interop.RawInput;
 
 namespace OpenTrackpad.App;
@@ -16,6 +17,7 @@ public sealed class AppHost : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly TrackpadControlRouter _control;
     private int _lastLoggedBatteryLevel = -1;
+    private int _liveFramePending;
     private string? _lastBatteryError;
     private bool _disposed;
 
@@ -43,6 +45,7 @@ public sealed class AppHost : IDisposable
         {
             Gain = GetDragGain(),
         });
+        Drag.SetBottomPalmEdgeY(Settings.BottomPalmEdgeY);
         Battery = new BatteryMonitor(new TrackpadBatteryReader(Pipe));
         DeviceMonitor = new TrackpadDeviceMonitor();
         DeviceMonitor.Changed += OnDeviceChanged;
@@ -91,6 +94,26 @@ public sealed class AppHost : IDisposable
             AppLog.Info("Swipe: " + status);
             SwipeStatusChanged?.Invoke(status);
         });
+        // Frames arrive up to ~90 Hz on the Raw Input thread. Forward at most
+        // one queued frame to the UI dispatcher; newer frames are dropped
+        // while one is already pending so the dispatcher never backlogs.
+        Drag.FrameReceived += report =>
+        {
+            if (Interlocked.CompareExchange(ref _liveFramePending, 1, 0) != 0)
+                return;
+            try
+            {
+                _dispatcher.BeginInvoke(() =>
+                {
+                    Interlocked.Exchange(ref _liveFramePending, 0);
+                    LiveFrameReceived?.Invoke(report);
+                });
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+            {
+                Interlocked.Exchange(ref _liveFramePending, 0);
+            }
+        };
     }
 
     private void RunOnUiThread(Action action)
@@ -116,6 +139,7 @@ public sealed class AppHost : IDisposable
     public event Action<string>? BatteryError;
     public event Action<string>? DragStatusChanged;
     public event Action<string>? SwipeStatusChanged;
+    public event Action<PtpInputReport>? LiveFrameReceived;
     public event Action<TrackpadDeviceChange>? DeviceChanged;
 
     public bool IsAdministrator
@@ -195,6 +219,16 @@ public sealed class AppHost : IDisposable
     }
 
     public void RefreshBattery() => Battery.Refresh();
+
+    public void SetLiveViewActive(bool active) => Drag.SetLiveViewActive(active);
+
+    public void SetBottomPalmEdgeY(int bottomEdgeY)
+    {
+        int clamped = Math.Clamp(bottomEdgeY, 0, TouchContact.LogicalMaxY);
+        Settings.BottomPalmEdgeY = clamped;
+        AppSettingsStore.Save(Settings);
+        Drag.SetBottomPalmEdgeY(clamped);
+    }
 
     public void ApplyHaptics(HapticSettings haptics)
     {

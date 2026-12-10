@@ -19,6 +19,8 @@ public sealed class AppSettings
     public int? OriginalPanSensitivity { get; set; }
     public int? OriginalScrollDirection { get; set; }
     public HapticSettings? QuietClickBackup { get; set; }
+    public bool LiveViewShowDetails { get; set; } = true;
+    public int BottomPalmEdgeY { get; set; } = TouchContact.BottomEdgeY;
 }
 
 public static class AppPaths

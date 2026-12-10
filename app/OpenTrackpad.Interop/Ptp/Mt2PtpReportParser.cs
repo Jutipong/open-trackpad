@@ -48,7 +48,13 @@ public static class Mt2PtpReportParser
                 Y: ReadUInt16(data, offset + 7),
                 Pressure: ReadUInt16(data, offset + 13),
                 FingerType: data[offset + 19],
-                State: data[offset + 20]));
+                State: data[offset + 20],
+                Width: ReadUInt16(data, offset + 9),
+                Height: ReadUInt16(data, offset + 11),
+                Size: data[offset + 15],
+                TouchMajor: data[offset + 16],
+                TouchMinor: data[offset + 17],
+                Orientation: data[offset + 18]));
         }
 
         int scanTime = ReadUInt16(data, ScanTimeOffset);

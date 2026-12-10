@@ -10,6 +10,7 @@ using OpenTrackpad.Core.Haptics;
 using OpenTrackpad.Core.Health;
 using OpenTrackpad.Core.Input;
 using OpenTrackpad.Interop.Driver;
+using OpenTrackpad.Interop.Ptp;
 
 namespace OpenTrackpad.App;
 
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
     private bool _loading = true;
     private string? _lastHealthSignature;
     private HealthIssue? _healthFixIssue;
+    private bool _liveViewActive;
+    private PtpInputReport? _lastLiveFrame;
+    private const double SurfaceHeightMm = 114.9;
 
     public MainWindow(AppHost host)
     {
@@ -78,6 +82,18 @@ public partial class MainWindow : Window
         RightClickZoneCheckBox.IsChecked = host.IsRightClickZoneEnabled();
         LeaveOnWithMouseCheckBox.IsChecked = host.IsLeaveOnWithMouse();
         UpdateTapAndDragEnabled();
+        LiveViewDetailsCheckBox.IsChecked = host.Settings.LiveViewShowDetails;
+        _host.LiveFrameReceived += OnLiveFrameReceived;
+        LiveViewControl.SetBottomEdgeY(host.Settings.BottomPalmEdgeY);
+        LiveViewControl.BottomEdgePreviewChanged += UpdateBottomEdgeLabel;
+        LiveViewControl.BottomEdgeChanged += ApplyBottomEdge;
+        LiveViewBottomSlider.Value = MmFromBottomEdge(host.Settings.BottomPalmEdgeY);
+        UpdateBottomEdgeLabel(host.Settings.BottomPalmEdgeY);
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible && NavList.SelectedIndex == 4)
+                SetLiveViewActive(true);
+        };
 
         _loading = false;
     }
@@ -86,21 +102,133 @@ public partial class MainWindow : Window
 
     private void NavList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (PointerPage is null) return;
+        if (PointerPage is null || LiveViewPage is null) return;
 
         PointerPage.Visibility = NavList.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         ScrollPage.Visibility = NavList.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         SwipePage.Visibility = NavList.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
         DevicePage.Visibility = NavList.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
+        LiveViewPage.Visibility = NavList.SelectedIndex == 4 ? Visibility.Visible : Visibility.Collapsed;
 
         ScrollViewer? page = NavList.SelectedIndex switch
         {
             0 => PointerPage,
             1 => ScrollPage,
             2 => SwipePage,
+            4 => LiveViewPage,
             _ => DevicePage,
         };
         page?.ScrollToTop();
+        SetLiveViewActive(NavList.SelectedIndex == 4);
+    }
+
+    private void SetLiveViewActive(bool active)
+    {
+        if (LiveViewControl is null || _liveViewActive == active) return;
+
+        try
+        {
+            _host.SetLiveViewActive(active);
+            _liveViewActive = active;
+            if (!active)
+            {
+                _lastLiveFrame = null;
+                LiveViewControl.Clear();
+                LiveViewDetailsText.Text = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            _liveViewActive = false;
+            AppLog.Error("Live view start failed", ex);
+            LiveViewDetailsText.Text = ex.Message;
+        }
+    }
+
+    private void OnLiveFrameReceived(PtpInputReport report)
+    {
+        if (!_liveViewActive) return;
+
+        _lastLiveFrame = report;
+        LiveViewControl.SetFrame(report);
+        if (LiveViewDetailsCheckBox.IsChecked == true)
+            LiveViewDetailsText.Text = FormatLiveDetails(report);
+    }
+
+    private void LiveViewDetailsCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+
+        _host.Settings.LiveViewShowDetails = LiveViewDetailsCheckBox.IsChecked == true;
+        AppSettingsStore.Save(_host.Settings);
+        LiveViewDetailsText.Text =
+            _host.Settings.LiveViewShowDetails && _lastLiveFrame is not null
+                ? FormatLiveDetails(_lastLiveFrame)
+                : null;
+    }
+
+    private static double MmFromBottomEdge(int edgeY)
+    {
+        double clamped = Math.Clamp(edgeY, 0, (int)TrackpadLiveViewControl.LogicalMaxY);
+        return (TrackpadLiveViewControl.LogicalMaxY - clamped) /
+               TrackpadLiveViewControl.LogicalMaxY * SurfaceHeightMm;
+    }
+
+    private static int BottomEdgeFromMm(double mm)
+    {
+        double clamped = Math.Clamp(mm, 0, SurfaceHeightMm);
+        return (int)Math.Round(
+            TrackpadLiveViewControl.LogicalMaxY * (1 - clamped / SurfaceHeightMm));
+    }
+
+    private void UpdateBottomEdgeLabel(int edgeY) =>
+        LiveViewBottomText.Text = Loc.Format("LiveView.BottomZone", MmFromBottomEdge(edgeY));
+
+    private void ApplyBottomEdge(int edgeY)
+    {
+        _host.SetBottomPalmEdgeY(edgeY);
+        bool wasLoading = _loading;
+        _loading = true;
+        LiveViewBottomSlider.Value = MmFromBottomEdge(edgeY);
+        LiveViewControl.SetBottomEdgeY(edgeY);
+        _loading = wasLoading;
+        UpdateBottomEdgeLabel(edgeY);
+    }
+
+    private void LiveViewBottomSlider_ValueChanged(
+        object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+
+        int edgeY = BottomEdgeFromMm(LiveViewBottomSlider.Value);
+        _host.SetBottomPalmEdgeY(edgeY);
+        LiveViewControl.SetBottomEdgeY(edgeY);
+        UpdateBottomEdgeLabel(edgeY);
+    }
+
+    private static string FormatLiveDetails(PtpInputReport report)
+    {
+        var lines = new List<string>();
+        int index = 0;
+        foreach (TouchContact contact in report.Touch.Contacts)
+        {
+            if (!contact.IsPresent) continue;
+
+            index++;
+            string tag = contact.IsPalmFor(report.Touch.BottomPalmEdgeY)
+                ? Loc.T("LiveView.Palm")
+                : !contact.Tip ? Loc.T("LiveView.Hover") : string.Empty;
+            lines.Add(
+                $"#{index} id={contact.Id} " +
+                $"x={contact.X * 100.0 / TrackpadLiveViewControl.LogicalMaxX:0}% " +
+                $"y={contact.Y * 100.0 / TrackpadLiveViewControl.LogicalMaxY:0}% " +
+                $"p={contact.Pressure} size={contact.Size} " +
+                $"major={contact.TouchMajor} minor={contact.TouchMinor} " +
+                $"orient={contact.Orientation} type={contact.FingerType} state={contact.State}" +
+                (tag.Length > 0 ? $" {tag}" : string.Empty));
+        }
+
+        return string.Join("\n", lines);
     }
 
     private void ShowStatus(string message, bool isError = false)
@@ -384,6 +512,13 @@ public partial class MainWindow : Window
             SetBattery(reading);
         LoadDriverSettings();
         RefreshHealth();
+        UpdateBottomEdgeLabel(_host.Settings.BottomPalmEdgeY);
+        if (_liveViewActive)
+        {
+            LiveViewControl.SetFrame(_lastLiveFrame);
+            if (LiveViewDetailsCheckBox.IsChecked == true && _lastLiveFrame is not null)
+                LiveViewDetailsText.Text = FormatLiveDetails(_lastLiveFrame);
+        }
     }
 
     public void SetDragStatus(string status)
@@ -1293,6 +1428,7 @@ public partial class MainWindow : Window
     {
         if (_allowClose) return;
         e.Cancel = true;
+        SetLiveViewActive(false);
         Hide();
         HiddenToTray?.Invoke();
     }

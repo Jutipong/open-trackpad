@@ -17,6 +17,7 @@
     <sys:String x:Key="Tab.PointClick">Point &amp; Click</sys:String>
     <sys:String x:Key="Tab.ScrollGestures">Scroll &amp; Gestures</sys:String>
     <sys:String x:Key="Tab.DeviceApp">Device &amp; App</sys:String>
+    <sys:String x:Key="Tab.LiveView">Live view</sys:String>
 
     <sys:String x:Key="Page.PointerHint">Adjust movement, clicking, and tapping on the trackpad.</sys:String>
     <sys:String x:Key="Page.ScrollHint">Configure scrolling, 3-finger drag, and Windows gestures.</sys:String>
@@ -144,6 +145,12 @@
     <sys:String x:Key="Status.BluetoothNoBattery">Connected via Bluetooth — battery unavailable</sys:String>
     <sys:String x:Key="Status.UsbNoBattery">Cannot read battery (check the USB cable / driver)</sys:String>
     <sys:String x:Key="Status.NoDeviceBattery">Magic Trackpad 2 not found (check USB / Bluetooth)</sys:String>
+    <sys:String x:Key="LiveView.Hint">Watch fingers and palms in real time: orange is a palm the driver rejects, blue is a surface contact, grey is hovering.</sys:String>
+    <sys:String x:Key="LiveView.ShowDetails">Show details</sys:String>
+    <sys:String x:Key="LiveView.Empty">No contacts — touch the trackpad</sys:String>
+    <sys:String x:Key="LiveView.Palm">palm</sys:String>
+    <sys:String x:Key="LiveView.Hover">hover</sys:String>
+    <sys:String x:Key="LiveView.BottomZone">Bottom {0:0.0} mm — presses here count as palm (drag the line in the view or use this slider)</sys:String>
     <sys:String x:Key="Status.BatteryUnavailable">Unavailable</sys:String>
     <sys:String x:Key="Status.ReadingBattery">Reading battery...</sys:String>
     <sys:String x:Key="Status.TrackingFailed">Failed to set tracking speed: {0}</sys:String>

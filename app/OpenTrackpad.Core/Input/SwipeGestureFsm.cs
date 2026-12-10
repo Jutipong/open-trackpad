@@ -113,7 +113,7 @@ public sealed class SwipeGestureFsm
         var active = new List<TouchContact>(_options.RequiredContacts);
         foreach (var contact in frame.Contacts)
         {
-            if (contact.IsActive)
+            if (contact.IsActiveFor(frame.BottomPalmEdgeY))
                 active.Add(contact);
         }
 

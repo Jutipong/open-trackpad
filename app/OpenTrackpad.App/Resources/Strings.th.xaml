@@ -17,6 +17,7 @@
     <sys:String x:Key="Tab.PointClick">Point &amp; Click</sys:String>
     <sys:String x:Key="Tab.ScrollGestures">Scroll &amp; Gestures</sys:String>
     <sys:String x:Key="Tab.DeviceApp">Device &amp; App</sys:String>
+    <sys:String x:Key="Tab.LiveView">Live view</sys:String>
 
     <sys:String x:Key="Page.PointerHint">ปรับการขยับ การคลิก และการแตะของ trackpad</sys:String>
     <sys:String x:Key="Page.ScrollHint">ตั้งค่าการเลื่อน ลาก 3 นิ้ว และท่าทางของ Windows</sys:String>
@@ -144,6 +145,12 @@
     <sys:String x:Key="Status.BluetoothNoBattery">เชื่อมต่อผ่าน Bluetooth — อ่านแบตเตอรี่ไม่ได้</sys:String>
     <sys:String x:Key="Status.UsbNoBattery">อ่านแบตเตอรี่ไม่ได้ (ตรวจสอบสาย USB / ไดรเวอร์)</sys:String>
     <sys:String x:Key="Status.NoDeviceBattery">ไม่พบ Magic Trackpad 2 (ตรวจสอบ USB / Bluetooth)</sys:String>
+    <sys:String x:Key="LiveView.Hint">ดูนิ้วและฝ่ามือแบบเรียลไทม์: สีส้มคือฝ่ามือที่ไดรเวอร์ปฏิเสธ สีน้ำเงินคือสัมผัสบนพื้นผิว สีเทาคือลอยอยู่เหนือผิว</sys:String>
+    <sys:String x:Key="LiveView.ShowDetails">แสดงรายละเอียด</sys:String>
+    <sys:String x:Key="LiveView.Empty">ยังไม่มีสัมผัส — แตะบน trackpad</sys:String>
+    <sys:String x:Key="LiveView.Palm">ฝ่ามือ</sys:String>
+    <sys:String x:Key="LiveView.Hover">ลอย</sys:String>
+    <sys:String x:Key="LiveView.BottomZone">ขอบล่าง {0:0.0} มม. — กดในแถบนี้ถือเป็นฝ่ามือ (ลากเส้นในภาพหรือเลื่อนแถบนี้เพื่อปรับ)</sys:String>
     <sys:String x:Key="Status.BatteryUnavailable">ไม่พร้อมใช้งาน</sys:String>
     <sys:String x:Key="Status.ReadingBattery">กำลังอ่านแบตเตอรี่...</sys:String>
     <sys:String x:Key="Status.TrackingFailed">ตั้งค่า tracking speed ไม่สำเร็จ: {0}</sys:String>

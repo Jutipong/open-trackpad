@@ -175,7 +175,7 @@ public sealed class ThreeFingerDragFsm
         var active = new List<TouchContact>(_options.RequiredContacts);
         foreach (var contact in frame.Contacts)
         {
-            if (contact.IsActive)
+            if (contact.IsActiveFor(frame.BottomPalmEdgeY))
                 active.Add(contact);
         }
 
@@ -247,7 +247,8 @@ public sealed class ThreeFingerDragFsm
         {
             foreach (var contact in frame.Contacts)
             {
-                if (contact.Id != _trackedIds[tracked] || !contact.IsActive)
+                if (contact.Id != _trackedIds[tracked] ||
+                    !contact.IsActiveFor(frame.BottomPalmEdgeY))
                     continue;
 
                 sumX += contact.X;

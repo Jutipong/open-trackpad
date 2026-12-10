@@ -42,6 +42,8 @@ public sealed class ThreeFingerDragService : IDisposable
     private long _rejectedReports;
     private long _lastRejectLogMs;
     private bool _dragEnabled;
+    private bool _liveViewEnabled;
+    private int _bottomPalmEdgeY = TouchContact.BottomEdgeY;
     private SwipeGestureSettings _swipeSettings = SwipeGestureSettings.None;
     private bool _disposed;
     private bool _leftHeld;
@@ -83,6 +85,14 @@ public sealed class ThreeFingerDragService : IDisposable
 
     public event Action<string>? StatusChanged;
     public event Action<string>? SwipeStatusChanged;
+
+    // Raised on the Raw Input thread for every parsed report while the source
+    // runs. Subscribers must not block (enqueue work and return).
+    public event Action<PtpInputReport>? FrameReceived;
+
+    // Caller must hold _gate.
+    private bool AnyConsumerEnabled =>
+        _dragEnabled || _swipeSettings.AnyEnabled || _liveViewEnabled;
 
     public bool DragEnabled
     {
@@ -169,7 +179,7 @@ public sealed class ThreeFingerDragService : IDisposable
             catch
             {
                 _dragEnabled = !enabled;
-                if (!_dragEnabled && !_swipeSettings.AnyEnabled)
+                if (!AnyConsumerEnabled)
                     StopRunningCore();
                 throw;
             }
@@ -202,7 +212,7 @@ public sealed class ThreeFingerDragService : IDisposable
             catch
             {
                 _swipeSettings = previous;
-                if (!_dragEnabled && !_swipeSettings.AnyEnabled)
+                if (!AnyConsumerEnabled)
                     StopRunningCore();
                 throw;
             }
@@ -215,12 +225,45 @@ public sealed class ThreeFingerDragService : IDisposable
         }
     }
 
+    public void SetBottomPalmEdgeY(int bottomEdgeY)
+    {
+        int clamped = Math.Clamp(bottomEdgeY, 0, TouchContact.LogicalMaxY);
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            _bottomPalmEdgeY = clamped;
+        }
+    }
+
+    public void SetLiveViewActive(bool active)
+    {
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            if (_liveViewEnabled == active) return;
+
+            _liveViewEnabled = active;
+            try
+            {
+                UpdateRunningState();
+            }
+            catch
+            {
+                _liveViewEnabled = !active;
+                if (!AnyConsumerEnabled)
+                    StopRunningCore();
+                throw;
+            }
+        }
+    }
+
     public void Stop()
     {
         lock (_gate)
         {
             if (_disposed) return;
             _dragEnabled = false;
+            _liveViewEnabled = false;
             _swipeSettings = SwipeGestureSettings.None;
             StopRunningCore();
         }
@@ -230,8 +273,7 @@ public sealed class ThreeFingerDragService : IDisposable
 
     private void UpdateRunningState()
     {
-        bool anyEnabled = _dragEnabled || _swipeSettings.AnyEnabled;
-        if (!anyEnabled)
+        if (!AnyConsumerEnabled)
         {
             StopRunningCore();
             return;
@@ -291,8 +333,14 @@ public sealed class ThreeFingerDragService : IDisposable
 
             try
             {
-                PtpInputReport report = Mt2PtpReportParser.Parse(data);
-                TouchFrame frame = report.Touch;
+                PtpInputReport parsed = Mt2PtpReportParser.Parse(data);
+                TouchFrame frame = parsed.Touch with
+                {
+                    BottomPalmEdgeY = _bottomPalmEdgeY,
+                };
+                PtpInputReport report = parsed with { Touch = frame };
+                if (_liveViewEnabled)
+                    FrameReceived?.Invoke(report);
 
                 bool threeEnabled = _swipeSettings.SwitchDesktop;
                 bool fourEnabled = _swipeSettings.AnyFourFingerEnabled;

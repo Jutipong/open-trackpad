@@ -10,7 +10,7 @@ public sealed class Mt2PtpReportParserTests
     public void Parse_ReadsContactFieldsAndHeader()
     {
         byte[] report = BuildReport();
-        SetContact(report, 0, id: 7, tip: true, confidence: true, x: 1234, y: 5678, pressure: 42);
+        SetContact(report, 0, id: 7, tip: true, confidence: true, x: 1234, y: 2564, pressure: 42);
         WriteUInt16(report, 106, 4321);
         report[108] = 1;
         WriteUInt16(report, 109, 42);
@@ -22,8 +22,16 @@ public sealed class Mt2PtpReportParserTests
         Assert.True(parsed.Touch.Contacts[0].Tip);
         Assert.True(parsed.Touch.Contacts[0].Confidence);
         Assert.Equal(1234, parsed.Touch.Contacts[0].X);
-        Assert.Equal(5678, parsed.Touch.Contacts[0].Y);
+        Assert.Equal(2564, parsed.Touch.Contacts[0].Y);
         Assert.Equal(42, parsed.Touch.Contacts[0].Pressure);
+        Assert.Equal(300, parsed.Touch.Contacts[0].Width);
+        Assert.Equal(200, parsed.Touch.Contacts[0].Height);
+        Assert.Equal(21, parsed.Touch.Contacts[0].Size);
+        Assert.Equal(72, parsed.Touch.Contacts[0].TouchMajor);
+        Assert.Equal(86, parsed.Touch.Contacts[0].TouchMinor);
+        Assert.Equal(4, parsed.Touch.Contacts[0].Orientation);
+        Assert.True(parsed.Touch.Contacts[0].IsPresent);
+        Assert.False(parsed.Touch.Contacts[0].IsPalm);
         Assert.Equal(4321, parsed.ScanTime);
         Assert.Equal(4321, parsed.Touch.ScanTime);
         Assert.Equal(1, parsed.ContactCount);
@@ -62,6 +70,7 @@ public sealed class Mt2PtpReportParserTests
         Assert.True(parsed.Touch.Contacts[3].Tip);
         Assert.True(parsed.Touch.Contacts[3].Confidence);
         Assert.False(parsed.Touch.Contacts[3].IsActive);
+        Assert.True(parsed.Touch.Contacts[3].IsPalm);
         Assert.Equal(3, parsed.Touch.Contacts.Count(c => c.IsActive));
     }
 
@@ -99,6 +108,10 @@ public sealed class Mt2PtpReportParserTests
         WriteUInt16(report, offset + 9, 300);
         WriteUInt16(report, offset + 11, 200);
         WriteUInt16(report, offset + 13, (ushort)pressure);
+        report[offset + 15] = 21;
+        report[offset + 16] = 72;
+        report[offset + 17] = 86;
+        report[offset + 18] = 4;
         report[offset + 19] = (byte)fingerType;
         report[offset + 20] = (byte)state;
     }
