@@ -138,7 +138,8 @@
     <sys:String x:Key="Footer.TrayHint">Close this window to hide it in the tray</sys:String>
 
     <sys:String x:Key="Status.Bluetooth">Connected via Bluetooth</sys:String>
-    <sys:String x:Key="Status.Usb">Connected via USB</sys:String>
+    <sys:String x:Key="Status.UsbCharging">Connected via USB — Charging</sys:String>
+    <sys:String x:Key="Status.UsbFull">Connected via USB — Fully charged</sys:String>
     <sys:String x:Key="Status.NoDevice">No device found</sys:String>
     <sys:String x:Key="Status.BluetoothNoBattery">Connected via Bluetooth — battery unavailable</sys:String>
     <sys:String x:Key="Status.UsbNoBattery">Cannot read battery (check the USB cable / driver)</sys:String>
@@ -225,6 +226,8 @@ Continue?</sys:String>
     <sys:String x:Key="Tray.ReleaseLeftButton">Release left button</sys:String>
     <sys:String x:Key="Tray.Exit">Exit</sys:String>
     <sys:String x:Key="Tray.Battery">Battery: {0}%</sys:String>
+    <sys:String x:Key="Tray.BatteryCharging">Battery: {0}% — Charging</sys:String>
+    <sys:String x:Key="Tray.BatteryFull">Battery: {0}% — Fully charged</sys:String>
     <sys:String x:Key="Tray.ReleaseTitle">Left button released</sys:String>
     <sys:String x:Key="Tray.ReleaseBody">3-finger drag was turned off and a fail-open left-up was sent.</sys:String>
     <sys:String x:Key="Tray.BatteryUnavailable">Battery: unavailable</sys:String>

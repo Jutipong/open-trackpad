@@ -12,6 +12,7 @@ public sealed class TrayIconHost : IDisposable
     private readonly WinForms.ToolStripMenuItem _releaseLeftItem;
     private readonly WinForms.ToolStripMenuItem _exitItem;
     private int? _batteryLevel;
+    private bool _batteryViaUsb;
 
     public TrayIconHost()
     {
@@ -55,16 +56,22 @@ public sealed class TrayIconHost : IDisposable
     public event Action? ReleaseLeftButtonRequested;
     public event Action? ExitRequested;
 
-    public void SetBattery(int level)
+    public void SetBattery(int level, bool viaUsb = false)
     {
         _batteryLevel = level;
-        _batteryItem.Text = Loc.Format("Tray.Battery", level);
+        _batteryViaUsb = viaUsb;
+        _batteryItem.Text = Loc.Format(
+            viaUsb
+                ? level >= 100 ? "Tray.BatteryFull" : "Tray.BatteryCharging"
+                : "Tray.Battery",
+            level);
         _icon.Text = $"OpenTrackpad v{AppVersion.Display} — {level}%";
     }
 
     public void SetBatteryUnavailable()
     {
         _batteryLevel = null;
+        _batteryViaUsb = false;
         _batteryItem.Text = Loc.T("Tray.BatteryUnavailable");
         _icon.Text = $"OpenTrackpad v{AppVersion.Display}";
     }
@@ -75,7 +82,7 @@ public sealed class TrayIconHost : IDisposable
         _releaseLeftItem.Text = Loc.T("Tray.ReleaseLeftButton");
         _exitItem.Text = Loc.T("Tray.Exit");
         if (_batteryLevel is int level)
-            SetBattery(level);
+            SetBattery(level, _batteryViaUsb);
         else
             SetBatteryUnavailable();
     }

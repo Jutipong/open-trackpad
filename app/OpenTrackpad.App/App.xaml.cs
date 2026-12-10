@@ -4,6 +4,7 @@ using System.Security.Principal;
 using System.Windows;
 using System.Windows.Interop;
 using OpenTrackpad.Core.Battery;
+using OpenTrackpad.Interop.Driver;
 using OpenTrackpad.Interop.Input;
 
 namespace OpenTrackpad.App;
@@ -82,7 +83,8 @@ public partial class App : Application
 
             _host.BatteryLevelChanged += reading =>
             {
-                _tray.SetBattery(reading.Level);
+                _tray.SetBattery(
+                    reading.Level, reading.Transport == TrackpadTransport.Usb);
                 _window?.SetBattery(reading);
                 _window?.RefreshHealth();
             };

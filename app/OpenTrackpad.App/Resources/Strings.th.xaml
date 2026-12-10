@@ -138,7 +138,8 @@
     <sys:String x:Key="Footer.TrayHint">ปิดหน้าต่างเพื่อซ่อนลง tray</sys:String>
 
     <sys:String x:Key="Status.Bluetooth">เชื่อมต่อผ่าน Bluetooth</sys:String>
-    <sys:String x:Key="Status.Usb">เชื่อมต่อผ่าน USB</sys:String>
+    <sys:String x:Key="Status.UsbCharging">เชื่อมต่อผ่าน USB — กำลังชาร์จ</sys:String>
+    <sys:String x:Key="Status.UsbFull">เชื่อมต่อผ่าน USB — ชาร์จเต็ม</sys:String>
     <sys:String x:Key="Status.NoDevice">ไม่พบอุปกรณ์</sys:String>
     <sys:String x:Key="Status.BluetoothNoBattery">เชื่อมต่อผ่าน Bluetooth — อ่านแบตเตอรี่ไม่ได้</sys:String>
     <sys:String x:Key="Status.UsbNoBattery">อ่านแบตเตอรี่ไม่ได้ (ตรวจสอบสาย USB / ไดรเวอร์)</sys:String>
@@ -225,6 +226,8 @@
     <sys:String x:Key="Tray.ReleaseLeftButton">ปล่อยปุ่มซ้ายค้าง</sys:String>
     <sys:String x:Key="Tray.Exit">Exit</sys:String>
     <sys:String x:Key="Tray.Battery">แบตเตอรี่: {0}%</sys:String>
+    <sys:String x:Key="Tray.BatteryCharging">แบตเตอรี่: {0}% — กำลังชาร์จ</sys:String>
+    <sys:String x:Key="Tray.BatteryFull">แบตเตอรี่: {0}% — ชาร์จเต็ม</sys:String>
     <sys:String x:Key="Tray.ReleaseTitle">ปล่อยปุ่มซ้ายแล้ว</sys:String>
     <sys:String x:Key="Tray.ReleaseBody">ปิด 3-finger drag และส่ง left-up แบบ fail-open แล้ว</sys:String>
     <sys:String x:Key="Tray.BatteryUnavailable">แบตเตอรี่: ไม่พร้อมใช้งาน</sys:String>

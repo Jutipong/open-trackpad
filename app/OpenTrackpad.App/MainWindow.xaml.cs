@@ -144,7 +144,8 @@ public partial class MainWindow : Window
         StatusText.Text = reading.Transport switch
         {
             TrackpadTransport.Bluetooth => Loc.T("Status.Bluetooth"),
-            TrackpadTransport.Usb => Loc.T("Status.Usb"),
+            TrackpadTransport.Usb => Loc.T(
+                reading.Level >= 100 ? "Status.UsbFull" : "Status.UsbCharging"),
             _ => Loc.T("Status.NoDevice"),
         };
     }
