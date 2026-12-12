@@ -7,10 +7,14 @@ public sealed class BatteryMonitor : IDisposable
 {
     private readonly TrackpadBatteryReader _reader;
     private readonly BatteryAlertPolicy _alerts = new();
+    private static readonly TimeSpan NormalInterval = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan FastInterval = TimeSpan.FromSeconds(5);
+
     private readonly System.Threading.Timer _timer;
     private readonly object _gate = new();
 
     private int _lastLevel = -1;
+    private DateTimeOffset _fastRefreshUntil = DateTimeOffset.MinValue;
     private bool _disposed;
 
     public BatteryMonitor(TrackpadBatteryReader reader)
@@ -30,13 +34,33 @@ public sealed class BatteryMonitor : IDisposable
 
     public void Start()
     {
-        _timer.Change(TimeSpan.Zero, TimeSpan.FromSeconds(60));
+        _timer.Change(TimeSpan.Zero, NormalInterval);
     }
 
     public void Stop() => _timer.Change(Timeout.Infinite, Timeout.Infinite);
 
+    /// <summary>
+    /// Right after a Bluetooth reconnect the BatteryLife property still holds the
+    /// value from the previous Bluetooth session until the driver publishes a new
+    /// one a few seconds later, so poll faster for a while to pick it up.
+    /// </summary>
+    public void RefreshFrequentlyFor(TimeSpan duration)
+    {
+        lock (_gate) _fastRefreshUntil = DateTimeOffset.Now + duration;
+        _timer.Change(TimeSpan.Zero, FastInterval);
+    }
+
     public void Refresh()
     {
+        bool fastRefreshEnded;
+        lock (_gate)
+        {
+            fastRefreshEnded = _fastRefreshUntil != DateTimeOffset.MinValue
+                && DateTimeOffset.Now >= _fastRefreshUntil;
+            if (fastRefreshEnded) _fastRefreshUntil = DateTimeOffset.MinValue;
+        }
+        if (fastRefreshEnded) _timer.Change(NormalInterval, NormalInterval);
+
         try
         {
             BatteryReading reading = _reader.Read();

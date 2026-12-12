@@ -518,7 +518,9 @@ public sealed class AppHost : IDisposable
         AppLog.Info(
             $"Device changed: transport={change.Transport}, count={change.Devices.Count}");
 
-        if (change.IsConnected)
+        if (change.Transport == TrackpadTransport.Bluetooth)
+            Battery.RefreshFrequentlyFor(TimeSpan.FromSeconds(60));
+        else if (change.IsConnected)
             ThreadPool.QueueUserWorkItem(_ => Battery.Refresh());
 
         _dispatcher.BeginInvoke(() => DeviceChanged?.Invoke(change));
